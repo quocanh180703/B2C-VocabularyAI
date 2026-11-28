@@ -32,264 +32,282 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    /**
-     * Handle ResourceNotFoundException -> 404
-     */
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ApiResponse<?>> handleResourceNotFoundException(
-            ResourceNotFoundException ex, WebRequest request) {
-        log.warn("Resource not found: {}", ex.getMessage());
+        /**
+         * Handle ResourceNotFoundException -> 404
+         */
+        @ExceptionHandler(ResourceNotFoundException.class)
+        public ResponseEntity<ApiResponse<?>> handleResourceNotFoundException(
+                        ResourceNotFoundException ex, WebRequest request) {
+                log.warn("Resource not found: {}", ex.getMessage());
 
-        ApiResponse<?> response = ApiResponse.error(ex.getMessage());
-        return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
-    }
+                ApiResponse<?> response = ApiResponse.error(ex.getMessage());
+                return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+        }
 
-    /**
-     * Handle BadRequestException -> 400
-     */
-    @ExceptionHandler(BadRequestException.class)
-    public ResponseEntity<ApiResponse<?>> handleBadRequestException(
-            BadRequestException ex, WebRequest request) {
-        log.warn("Bad request: {}", ex.getMessage());
+        /**
+         * Handle BadRequestException -> 400
+         */
+        @ExceptionHandler(BadRequestException.class)
+        public ResponseEntity<ApiResponse<?>> handleBadRequestException(
+                        BadRequestException ex, WebRequest request) {
+                log.warn("Bad request: {}", ex.getMessage());
 
-        ApiResponse<?> response = ApiResponse.error(ex.getMessage());
-        return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
-    }
+                ApiResponse<?> response = ApiResponse.error(ex.getMessage());
+                return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        }
 
-    /**
-     * Handle BadCredentialsException (Spring Security) -> 401
-     * Sai mật khẩu khi đăng nhập: AuthenticationManager.authenticate()
-     * ném BadCredentialsException; không bắt ở đây thì Spring Boot trả 500.
-     */
-    @ExceptionHandler(BadCredentialsException.class)
-    public ResponseEntity<ApiResponse<?>> handleBadCredentialsException(
-            BadCredentialsException ex, WebRequest request) {
-        log.warn("Invalid credentials: {}", ex.getMessage());
+        /**
+         * Handle UnauthorizedException -> 401
+         */
+        @ExceptionHandler(UnauthorizedException.class)
+        public ResponseEntity<ApiResponse<?>> handleUnauthorizedException(
+                        UnauthorizedException ex, WebRequest request) {
+                log.warn("Unauthorized: {}", ex.getMessage());
 
-        Map<String, Object> errorDetails = new HashMap<>();
-        errorDetails.put("code", "UNAUTHORIZED");
-        errorDetails.put("details", "Email hoặc username không hợp lệ");
-        errorDetails.put("timestamp", LocalDateTime.now());
+                Map<String, Object> errorDetails = new HashMap<>();
+                errorDetails.put("code", "UNAUTHORIZED");
+                errorDetails.put("details", ex.getMessage());
+                errorDetails.put("timestamp", LocalDateTime.now());
 
-        ApiResponse<?> response = ApiResponse.error("Email hoặc username không hợp lệ", errorDetails);
-        return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
-    }
+                ApiResponse<?> response = ApiResponse.error(ex.getMessage(), errorDetails);
+                return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
+        }
 
-    /**
-     * Handle ForbiddenException -> 403
-     */
-    @ExceptionHandler(ForbiddenException.class)
-    public ResponseEntity<ApiResponse<?>> handleForbiddenException(
-            ForbiddenException ex, WebRequest request) {
-        log.warn("Forbidden: {}", ex.getMessage());
+        /**
+         * Handle BadCredentialsException (Spring Security) -> 401
+         * Sai mật khẩu khi đăng nhập: AuthenticationManager.authenticate()
+         * ném BadCredentialsException; không bắt ở đây thì Spring Boot trả 500.
+         */
+        @ExceptionHandler(BadCredentialsException.class)
+        public ResponseEntity<ApiResponse<?>> handleBadCredentialsException(
+                        BadCredentialsException ex, WebRequest request) {
+                log.warn("Invalid credentials: {}", ex.getMessage());
 
-        // TASK 6: Standardized error response
-        Map<String, Object> errorDetails = new HashMap<>();
-        errorDetails.put("code", "FORBIDDEN");
-        errorDetails.put("details", ex.getMessage());
-        errorDetails.put("timestamp", LocalDateTime.now());
+                Map<String, Object> errorDetails = new HashMap<>();
+                errorDetails.put("code", "UNAUTHORIZED");
+                errorDetails.put("details", "Email hoặc username không hợp lệ");
+                errorDetails.put("timestamp", LocalDateTime.now());
 
-        ApiResponse<?> response = ApiResponse.error(ex.getMessage(), errorDetails);
-        return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
-    }
+                ApiResponse<?> response = ApiResponse.error("Email hoặc username không hợp lệ", errorDetails);
+                return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
+        }
 
-    /**
-     * Handle AccessDeniedException (Spring Security) -> 403
-     * 
-     * ✅ TASK 6: Standardized 403 Forbidden response
-     */
-    @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ApiResponse<?>> handleAccessDeniedException(
-            AccessDeniedException ex, WebRequest request) {
-        log.warn("Access denied: {}", ex.getMessage());
+        /**
+         * Handle ForbiddenException -> 403
+         */
+        @ExceptionHandler(ForbiddenException.class)
+        public ResponseEntity<ApiResponse<?>> handleForbiddenException(
+                        ForbiddenException ex, WebRequest request) {
+                log.warn("Forbidden: {}", ex.getMessage());
 
-        // TASK 6: Standardized error response
-        Map<String, Object> errorDetails = new HashMap<>();
-        errorDetails.put("code", "FORBIDDEN");
-        errorDetails.put("details", "You don't have permission to access this resource");
-        errorDetails.put("timestamp", LocalDateTime.now());
+                // TASK 6: Standardized error response
+                Map<String, Object> errorDetails = new HashMap<>();
+                errorDetails.put("code", "FORBIDDEN");
+                errorDetails.put("details", ex.getMessage());
+                errorDetails.put("timestamp", LocalDateTime.now());
 
-        ApiResponse<?> response = ApiResponse.error("Access denied", errorDetails);
-        return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
-    }
+                ApiResponse<?> response = ApiResponse.error(ex.getMessage(), errorDetails);
+                return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
+        }
 
-    /**
-     * Handle ConflictException -> 409
-     */
-    @ExceptionHandler(ConflictException.class)
-    public ResponseEntity<ApiResponse<?>> handleConflictException(
-            ConflictException ex, WebRequest request) {
-        log.warn("Conflict: {}", ex.getMessage());
-        ApiResponse<?> response = ApiResponse.error(ex.getMessage());
-        return new ResponseEntity<>(response, HttpStatus.CONFLICT);
-    }
+        /**
+         * Handle AccessDeniedException (Spring Security) -> 403
+         * 
+         * ✅ TASK 6: Standardized 403 Forbidden response
+         */
+        @ExceptionHandler(AccessDeniedException.class)
+        public ResponseEntity<ApiResponse<?>> handleAccessDeniedException(
+                        AccessDeniedException ex, WebRequest request) {
+                log.warn("Access denied: {}", ex.getMessage());
 
-    /**
-     * Handle DuplicateResourceException -> 409
-     */
-    @ExceptionHandler(DuplicateResourceException.class)
-    public ResponseEntity<ApiResponse<?>> handleDuplicateResourceException(
-            DuplicateResourceException ex, WebRequest request) {
-        log.warn("Duplicate resource: {}", ex.getMessage());
+                // TASK 6: Standardized error response
+                Map<String, Object> errorDetails = new HashMap<>();
+                errorDetails.put("code", "FORBIDDEN");
+                errorDetails.put("details", "You don't have permission to access this resource");
+                errorDetails.put("timestamp", LocalDateTime.now());
 
-        ApiResponse<?> response = ApiResponse.error(ex.getMessage());
-        return new ResponseEntity<>(response, HttpStatus.CONFLICT);
-    }
+                ApiResponse<?> response = ApiResponse.error("Access denied", errorDetails);
+                return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
+        }
 
-    /**
-     * Handle ValidationException -> 400
-     */
-    @ExceptionHandler(ValidationException.class)
-    public ResponseEntity<ApiResponse<?>> handleValidationException(
-            ValidationException ex, WebRequest request) {
-        log.warn("Validation failed: {}", ex.getMessage());
+        /**
+         * Handle ConflictException -> 409
+         */
+        @ExceptionHandler(ConflictException.class)
+        public ResponseEntity<ApiResponse<?>> handleConflictException(
+                        ConflictException ex, WebRequest request) {
+                log.warn("Conflict: {}", ex.getMessage());
+                ApiResponse<?> response = ApiResponse.error(ex.getMessage());
+                return new ResponseEntity<>(response, HttpStatus.CONFLICT);
+        }
 
-        ApiResponse<?> response = ApiResponse.error(ex.getMessage(), ex.getErrors());
-        return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
-    }
+        /**
+         * Handle DuplicateResourceException -> 409
+         */
+        @ExceptionHandler(DuplicateResourceException.class)
+        public ResponseEntity<ApiResponse<?>> handleDuplicateResourceException(
+                        DuplicateResourceException ex, WebRequest request) {
+                log.warn("Duplicate resource: {}", ex.getMessage());
 
-    /**
-     * Handle AIException -> 500
-     */
-    @ExceptionHandler(AIException.class)
-    public ResponseEntity<ApiResponse<?>> handleAIException(
-            AIException ex, WebRequest request) {
-        log.error("AI service error: {}", ex.getMessage(), ex);
+                ApiResponse<?> response = ApiResponse.error(ex.getMessage());
+                return new ResponseEntity<>(response, HttpStatus.CONFLICT);
+        }
 
-        ApiResponse<?> response = ApiResponse.error("AI service error: " + ex.getMessage());
-        return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
-    }
+        /**
+         * Handle ValidationException -> 400
+         */
+        @ExceptionHandler(ValidationException.class)
+        public ResponseEntity<ApiResponse<?>> handleValidationException(
+                        ValidationException ex, WebRequest request) {
+                log.warn("Validation failed: {}", ex.getMessage());
 
-    /**
-     * Handle RateLimitExceededException -> 429
-     */
-    @ExceptionHandler(RateLimitExceededException.class)
-    public ResponseEntity<ApiResponse<?>> handleRateLimitExceededException(
-            RateLimitExceededException ex, WebRequest request) {
-        log.warn("Rate limit exceeded for user. Limit type: {}, Reset time: {}",
-                ex.getLimitType(), ex.getResetTimeUnix());
+                ApiResponse<?> response = ApiResponse.error(ex.getMessage(), ex.getErrors());
+                return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        }
 
-        Map<String, Object> errorData = new HashMap<>();
-        errorData.put("resetTime", ex.getResetTimeUnix());
-        errorData.put("limitType", ex.getLimitType());
-        errorData.put("retryAfterSeconds", ex.getRetryAfterSeconds());
+        /**
+         * Handle AIException -> 500
+         */
+        @ExceptionHandler(AIException.class)
+        public ResponseEntity<ApiResponse<?>> handleAIException(
+                        AIException ex, WebRequest request) {
+                log.error("AI service error: {}", ex.getMessage(), ex);
 
-        ApiResponse<?> response = ApiResponse.error("Rate limit exceeded", errorData);
+                ApiResponse<?> response = ApiResponse.error("AI service error: " + ex.getMessage());
+                return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
 
-        return ResponseEntity
-                .status(HttpStatus.TOO_MANY_REQUESTS)
-                .header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()))
-                .body(response);
-    }
+        /**
+         * Handle RateLimitExceededException -> 429
+         */
+        @ExceptionHandler(RateLimitExceededException.class)
+        public ResponseEntity<ApiResponse<?>> handleRateLimitExceededException(
+                        RateLimitExceededException ex, WebRequest request) {
+                log.warn("Rate limit exceeded for user. Limit type: {}, Reset time: {}",
+                                ex.getLimitType(), ex.getResetTimeUnix());
 
-    /**
-     * Handle QuotaExceededException -> 429
-     */
-    @ExceptionHandler(QuotaExceededException.class)
-    public ResponseEntity<ApiResponse<?>> handleQuotaExceededException(
-            QuotaExceededException ex, WebRequest request) {
-        log.warn("Daily feature quota exceeded: feature={}, used={}, limit={}",
-                ex.getFeature(), ex.getUsed(), ex.getLimit());
+                Map<String, Object> errorData = new HashMap<>();
+                errorData.put("resetTime", ex.getResetTimeUnix());
+                errorData.put("limitType", ex.getLimitType());
+                errorData.put("retryAfterSeconds", ex.getRetryAfterSeconds());
 
-        ApiResponse<?> response = ApiResponse.errorWithCode(
-                "QUOTA_EXCEEDED",
-                ex.getMessage(),
-                ex.getData());
+                ApiResponse<?> response = ApiResponse.error("Rate limit exceeded", errorData);
 
-        return ResponseEntity
-                .status(HttpStatus.TOO_MANY_REQUESTS)
-                .body(response);
-    }
+                return ResponseEntity
+                                .status(HttpStatus.TOO_MANY_REQUESTS)
+                                .header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()))
+                                .body(response);
+        }
 
-    /**
-     * Handle UpgradeRequiredException -> 429
-     */
-    @ExceptionHandler(UpgradeRequiredException.class)
-    public ResponseEntity<ApiResponse<?>> handleUpgradeRequiredException(
-            UpgradeRequiredException ex, WebRequest request) {
-        log.warn("Premium upgrade required for feature: {}", ex.getFeature());
+        /**
+         * Handle QuotaExceededException -> 429
+         */
+        @ExceptionHandler(QuotaExceededException.class)
+        public ResponseEntity<ApiResponse<?>> handleQuotaExceededException(
+                        QuotaExceededException ex, WebRequest request) {
+                log.warn("Daily feature quota exceeded: feature={}, used={}, limit={}",
+                                ex.getFeature(), ex.getUsed(), ex.getLimit());
 
-        ApiResponse<?> response = ApiResponse.errorWithCode(
-                "UPGRADE_REQUIRED",
-                ex.getMessage(),
-                ex.getData());
+                ApiResponse<?> response = ApiResponse.errorWithCode(
+                                "QUOTA_EXCEEDED",
+                                ex.getMessage(),
+                                ex.getData());
 
-        return ResponseEntity
-                .status(HttpStatus.TOO_MANY_REQUESTS)
-                .body(response);
-    }
+                return ResponseEntity
+                                .status(HttpStatus.TOO_MANY_REQUESTS)
+                                .body(response);
+        }
 
-    /**
-     * Handle ExternalServiceException -> 503
-     */
-    @ExceptionHandler(ExternalServiceException.class)
-    public ResponseEntity<ApiResponse<?>> handleExternalServiceException(
-            ExternalServiceException ex, WebRequest request) {
-        log.error("External service error: {}", ex.getMessage(), ex);
+        /**
+         * Handle UpgradeRequiredException -> 429
+         */
+        @ExceptionHandler(UpgradeRequiredException.class)
+        public ResponseEntity<ApiResponse<?>> handleUpgradeRequiredException(
+                        UpgradeRequiredException ex, WebRequest request) {
+                log.warn("Premium upgrade required for feature: {}", ex.getFeature());
 
-        ApiResponse<?> response = ApiResponse.error("External service unavailable");
-        return new ResponseEntity<>(response, HttpStatus.SERVICE_UNAVAILABLE);
-    }
+                ApiResponse<?> response = ApiResponse.errorWithCode(
+                                "UPGRADE_REQUIRED",
+                                ex.getMessage(),
+                                ex.getData());
 
-    /**
-     * Handle InvalidAudioFormatException -> 400
-     */
-    @ExceptionHandler(InvalidAudioFormatException.class)
-    public ResponseEntity<ApiResponse<?>> handleInvalidAudioFormatException(
-            InvalidAudioFormatException ex, WebRequest request) {
-        log.warn("Invalid audio format: {}", ex.getMessage());
+                return ResponseEntity
+                                .status(HttpStatus.TOO_MANY_REQUESTS)
+                                .body(response);
+        }
 
-        Map<String, Object> errorDetails = new HashMap<>();
-        errorDetails.put("code", "INVALID_AUDIO_FORMAT");
-        errorDetails.put("details", ex.getMessage());
-        errorDetails.put("timestamp", LocalDateTime.now());
+        /**
+         * Handle ExternalServiceException -> 503
+         */
+        @ExceptionHandler(ExternalServiceException.class)
+        public ResponseEntity<ApiResponse<?>> handleExternalServiceException(
+                        ExternalServiceException ex, WebRequest request) {
+                log.error("External service error: {}", ex.getMessage(), ex);
 
-        ApiResponse<?> response = ApiResponse.error(ex.getMessage(), errorDetails);
-        return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
-    }
+                ApiResponse<?> response = ApiResponse.error("External service unavailable");
+                return new ResponseEntity<>(response, HttpStatus.SERVICE_UNAVAILABLE);
+        }
 
-    /**
-     * Handle FileSizeExceededException -> 413
-     */
-    @ExceptionHandler(FileSizeExceededException.class)
-    public ResponseEntity<ApiResponse<?>> handleFileSizeExceededException(
-            FileSizeExceededException ex, WebRequest request) {
-        log.warn("File size exceeded: {} bytes > {} bytes", ex.getActualSize(), ex.getMaxSize());
+        /**
+         * Handle InvalidAudioFormatException -> 400
+         */
+        @ExceptionHandler(InvalidAudioFormatException.class)
+        public ResponseEntity<ApiResponse<?>> handleInvalidAudioFormatException(
+                        InvalidAudioFormatException ex, WebRequest request) {
+                log.warn("Invalid audio format: {}", ex.getMessage());
 
-        Map<String, Object> errorDetails = new HashMap<>();
-        errorDetails.put("code", "FILE_SIZE_EXCEEDED");
-        errorDetails.put("maxSizeBytes", ex.getMaxSize());
-        errorDetails.put("maxSizeMB", ex.getMaxSize() / (1024 * 1024));
-        errorDetails.put("actualSizeBytes", ex.getActualSize());
-        errorDetails.put("actualSizeMB", String.format("%.2f", ex.getActualSize() / (1024.0 * 1024.0)));
-        errorDetails.put("message",
-                "Tập tin audio quá lớn. Vui lòng chọn tập tin nhỏ hơn " + (ex.getMaxSize() / (1024 * 1024)) + "MB");
-        errorDetails.put("timestamp", LocalDateTime.now());
+                Map<String, Object> errorDetails = new HashMap<>();
+                errorDetails.put("code", "INVALID_AUDIO_FORMAT");
+                errorDetails.put("details", ex.getMessage());
+                errorDetails.put("timestamp", LocalDateTime.now());
 
-        ApiResponse<?> response = ApiResponse.error(ex.getMessage(), errorDetails);
-        return new ResponseEntity<>(response, HttpStatus.PAYLOAD_TOO_LARGE);
-    }
+                ApiResponse<?> response = ApiResponse.error(ex.getMessage(), errorDetails);
+                return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        }
 
-    /**
-     * Handle AudioDurationException -> 400
-     */
-    @ExceptionHandler(AudioDurationException.class)
-    public ResponseEntity<ApiResponse<?>> handleAudioDurationException(
-            AudioDurationException ex, WebRequest request) {
-        log.warn("Invalid audio duration: {} seconds (min: {}, max: {})",
-                ex.getActualDurationSeconds(), ex.getMinDurationSeconds(), ex.getMaxDurationSeconds());
+        /**
+         * Handle FileSizeExceededException -> 413
+         */
+        @ExceptionHandler(FileSizeExceededException.class)
+        public ResponseEntity<ApiResponse<?>> handleFileSizeExceededException(
+                        FileSizeExceededException ex, WebRequest request) {
+                log.warn("File size exceeded: {} bytes > {} bytes", ex.getActualSize(), ex.getMaxSize());
 
-        Map<String, Object> errorDetails = new HashMap<>();
-        errorDetails.put("code", "INVALID_AUDIO_DURATION");
-        errorDetails.put("minDurationSeconds", ex.getMinDurationSeconds());
-        errorDetails.put("maxDurationSeconds", ex.getMaxDurationSeconds());
-        errorDetails.put("actualDurationSeconds", ex.getActualDurationSeconds());
-        errorDetails.put("message", String.format("Độ dài âm thanh phải từ %d đến %d giây",
-                ex.getMinDurationSeconds(), ex.getMaxDurationSeconds()));
-        errorDetails.put("timestamp", LocalDateTime.now());
+                Map<String, Object> errorDetails = new HashMap<>();
+                errorDetails.put("code", "FILE_SIZE_EXCEEDED");
+                errorDetails.put("maxSizeBytes", ex.getMaxSize());
+                errorDetails.put("maxSizeMB", ex.getMaxSize() / (1024 * 1024));
+                errorDetails.put("actualSizeBytes", ex.getActualSize());
+                errorDetails.put("actualSizeMB", String.format("%.2f", ex.getActualSize() / (1024.0 * 1024.0)));
+                errorDetails.put("message",
+                                "Tập tin audio quá lớn. Vui lòng chọn tập tin nhỏ hơn "
+                                                + (ex.getMaxSize() / (1024 * 1024)) + "MB");
+                errorDetails.put("timestamp", LocalDateTime.now());
 
-        ApiResponse<?> response = ApiResponse.error(ex.getMessage(), errorDetails);
-        return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
-    }
+                ApiResponse<?> response = ApiResponse.error(ex.getMessage(), errorDetails);
+                return new ResponseEntity<>(response, HttpStatus.PAYLOAD_TOO_LARGE);
+        }
+
+        /**
+         * Handle AudioDurationException -> 400
+         */
+        @ExceptionHandler(AudioDurationException.class)
+        public ResponseEntity<ApiResponse<?>> handleAudioDurationException(
+                        AudioDurationException ex, WebRequest request) {
+                log.warn("Invalid audio duration: {} seconds (min: {}, max: {})",
+                                ex.getActualDurationSeconds(), ex.getMinDurationSeconds(), ex.getMaxDurationSeconds());
+
+                Map<String, Object> errorDetails = new HashMap<>();
+                errorDetails.put("code", "INVALID_AUDIO_DURATION");
+                errorDetails.put("minDurationSeconds", ex.getMinDurationSeconds());
+                errorDetails.put("maxDurationSeconds", ex.getMaxDurationSeconds());
+                errorDetails.put("actualDurationSeconds", ex.getActualDurationSeconds());
+                errorDetails.put("message", String.format("Độ dài âm thanh phải từ %d đến %d giây",
+                                ex.getMinDurationSeconds(), ex.getMaxDurationSeconds()));
+                errorDetails.put("timestamp", LocalDateTime.now());
+
+                ApiResponse<?> response = ApiResponse.error(ex.getMessage(), errorDetails);
+                return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        }
 
 }
