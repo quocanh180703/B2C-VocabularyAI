@@ -388,6 +388,7 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     @Override
+    @Transactional
     public SubscriptionStatus getSubscriptionStatus(Long userId) {
         Optional<Subscription> subscriptionOpt = subscriptionRepository.findByUserId(userId);
 
@@ -400,7 +401,18 @@ public class PaymentServiceImpl implements PaymentService {
                 .orElseThrow(() -> new IllegalArgumentException("Package not found"));
 
         LocalDateTime now = LocalDateTime.now();
-        long remainingDays = java.time.temporal.ChronoUnit.DAYS.between(now, subscription.getEndAt());
+        if ("ACTIVE".equals(subscription.getStatus())
+                && subscription.getEndAt() != null
+                && now.isAfter(subscription.getEndAt())) {
+            subscription.setStatus("EXPIRED");
+            subscription = subscriptionRepository.save(subscription);
+            log.info("Auto-expired outdated subscription on status check: id={}, userId={}, endAt={}",
+                    subscription.getId(), userId, subscription.getEndAt());
+        }
+
+        long remainingDays = subscription.getEndAt() != null
+                ? java.time.temporal.ChronoUnit.DAYS.between(now, subscription.getEndAt())
+                : 0L;
 
         return new SubscriptionStatus(
                 subscription.getId(),
