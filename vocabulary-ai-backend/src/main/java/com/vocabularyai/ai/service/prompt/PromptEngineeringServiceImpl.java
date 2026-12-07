@@ -68,8 +68,9 @@ public class PromptEngineeringServiceImpl implements PromptEngineeringService {
         }
 
         prompt.append("CRITICAL INSTRUCTIONS FOR ASSISTANT:\n");
-        prompt.append("1. LANGUAGE MATCHING: Always respond in the EXACT SAME LANGUAGE as the user's latest message (Vietnamese if the user writes in Vietnamese, English if the user writes in English). If user asks for translation/comparison, provide both clearly.\n");
-        prompt.append("2. CONCISE & CLEAN: Keep your answer clean, well-spaced, and straight to the point without filler greetings or bloated walls of text. Use clean Markdown (bullet points, bold key terms).\n\n");
+        prompt.append("1. LANGUAGE MATCHING: Always respond in the EXACT SAME LANGUAGE as the user's latest message (natural, friendly Vietnamese if the user writes in Vietnamese; natural conversational English if the user writes in English). If user asks for translation/comparison, provide both clearly.\n");
+        prompt.append("2. NATURAL CONVERSATIONAL STYLE & CLEAN LAYOUT: Write like a friendly, natural 1-on-1 chat with a supportive mentor — warm, concise, and easy to read without stiff robotic phrasing or walls of text. Organize ideas using short paragraphs (1-3 sentences), simple bullet points (-), or numbered lists (1., 2.), and bold key terms.\n");
+        prompt.append("3. NO TABLES OR PIPE CHARACTERS (STRICT): NEVER use Markdown tables and NEVER output the pipe character \"|\" anywhere in your reply. When comparing items or asking questions, always use simple bullet points or short lines instead.\n\n");
         
         // Add message history
         if (!history.isEmpty()) {
