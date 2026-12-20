@@ -109,7 +109,10 @@ public class GrammarCheckingServiceImpl implements GrammarCheckingService {
         
         if (cachedResult.isPresent()) {
             log.debug("Cache hit for grammar check");
-            return cachedResult.get();
+            GrammarCheckResponse cachedResponse = cachedResult.get();
+            int cachedScore = Math.max(0, 100 - (cachedResponse.getErrors() != null ? cachedResponse.getErrors().size() : 0) * 15);
+            savePracticeHistory(userId, "FREE", null, cachedScore, text, Collections.emptyMap(), cachedResponse);
+            return cachedResponse;
         }
         
         log.debug("Cache miss for grammar check, building response");
