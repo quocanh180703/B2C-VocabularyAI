@@ -5,7 +5,9 @@ import com.vocabularyai.speaking.exception.AudioDurationException;
 import com.vocabularyai.speaking.exception.FileSizeExceededException;
 import com.vocabularyai.speaking.exception.InvalidAudioFormatException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
@@ -307,6 +309,30 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 errorDetails.put("timestamp", LocalDateTime.now());
 
                 ApiResponse<?> response = ApiResponse.error(ex.getMessage(), errorDetails);
+                return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        }
+
+        /**
+         * Handle @Valid MethodArgumentNotValidException -> 400 with specific field message
+         */
+        @Override
+        protected ResponseEntity<Object> handleMethodArgumentNotValid(
+                        MethodArgumentNotValidException ex,
+                        HttpHeaders headers,
+                        HttpStatusCode status,
+                        WebRequest request) {
+                Map<String, String> fieldErrors = new HashMap<>();
+                for (FieldError fieldError : ex.getBindingResult().getFieldErrors()) {
+                        fieldErrors.putIfAbsent(fieldError.getField(), fieldError.getDefaultMessage());
+                }
+                String firstMessage = ex.getBindingResult().getFieldErrors().stream()
+                                .map(FieldError::getDefaultMessage)
+                                .filter(msg -> msg != null && !msg.isBlank())
+                                .findFirst()
+                                .orElse("Dữ liệu không hợp lệ");
+
+                log.warn("Validation error: {} | fields={}", firstMessage, fieldErrors);
+                ApiResponse<?> response = ApiResponse.error(firstMessage, fieldErrors);
                 return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
         }
 
