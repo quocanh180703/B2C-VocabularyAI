@@ -538,7 +538,8 @@ public class GrammarCheckingServiceImpl implements GrammarCheckingService {
         prompt.append("2. Provide the corrected text.\n");
         prompt.append("3. Calculate a score from 0 to 100 based on grammatical accuracy, natural flow, and vocabulary usage.\n");
         prompt.append("4. Identify which of the Target Grammar Structures were used correctly (usedStructures) and which were not (unusedStructures).\n");
-        prompt.append("5. Provide outlineFeedback (in Vietnamese, warm and encouraging coaching tone, 1-2 sentences) about how well they applied the suggested words and structures.\n\n");
+        prompt.append("5. Provide outlineFeedback (in Vietnamese, warm and encouraging coaching tone, 1-2 sentences) about how well they applied the suggested words and structures.\n");
+        prompt.append("6. CRITICAL: Only report real grammar, spelling, or punctuation errors. If the user's text is already correct and natural (correctedText matches the input), you MUST return \"errors\": [] and score 100 — never invent minor spacing/whitespace issues.\n\n");
         prompt.append("Respond STRICTLY in JSON format with no markdown wrappers:\n");
         prompt.append("{\n");
         prompt.append("  \"correctedText\": \"...\",\n");
@@ -585,10 +586,18 @@ public class GrammarCheckingServiceImpl implements GrammarCheckingService {
             String correctedText = (String) parsed.getOrDefault("correctedText", originalText);
             List<GrammarError> errors = parseErrorsList(parsed.get("errors"));
             List<GrammarSuggestion> suggestions = parseSuggestionsList(parsed.get("suggestions"));
+            boolean isIdentical = correctedText != null && originalText != null
+                && correctedText.trim().replaceAll("\\s+", " ").equals(originalText.trim().replaceAll("\\s+", " "));
+            if (isIdentical) {
+                errors.clear();
+            }
 
             Integer score = null;
             if (parsed.get("score") instanceof Number) {
                 score = ((Number) parsed.get("score")).intValue();
+            }
+            if (isIdentical && (score == null || score >= 90)) {
+                score = 100;
             }
             if (score == null) {
                 score = Math.max(0, 100 - errors.size() * 15);
@@ -835,7 +844,8 @@ public class GrammarCheckingServiceImpl implements GrammarCheckingService {
         prompt.append("   - If meaningMatch is \"PARTIAL\", score should range from 50 to 75.\n");
         prompt.append("   - If meaningMatch is \"MATCH\", score should range from 80 to 100 based on grammar and phrasing.\n");
         prompt.append("6. Provide the ideal, natural corrected English translation.\n");
-        prompt.append("7. Provide friendly Vietnamese feedback (1-2 sentences) explaining whether they captured the meaning and used the target word well.\n\n");
+        prompt.append("7. Provide friendly Vietnamese feedback (1-2 sentences) explaining whether they captured the meaning and used the target word well.\n");
+        prompt.append("8. CRITICAL: Only report real grammar, spelling, or punctuation errors. If the user's translation is already correct and natural (correctedText matches the input), you MUST return \"errors\": [] and score 100 — never invent minor spacing/whitespace issues.\n\n");
         prompt.append("Respond STRICTLY in JSON format with no markdown wrappers:\n");
         prompt.append("{\n");
         prompt.append("  \"meaningMatch\": \"MATCH\",\n");
@@ -881,6 +891,11 @@ public class GrammarCheckingServiceImpl implements GrammarCheckingService {
             String correctedText = (String) parsed.getOrDefault("correctedText", originalText);
             List<GrammarError> errors = parseErrorsList(parsed.get("errors"));
             List<GrammarSuggestion> suggestions = parseSuggestionsList(parsed.get("suggestions"));
+            boolean isIdentical = correctedText != null && originalText != null
+                && correctedText.trim().replaceAll("\\s+", " ").equals(originalText.trim().replaceAll("\\s+", " "));
+            if (isIdentical) {
+                errors.clear();
+            }
 
             String meaningMatch = (String) parsed.get("meaningMatch");
             if (meaningMatch == null || meaningMatch.trim().isEmpty()) {
@@ -894,6 +909,9 @@ public class GrammarCheckingServiceImpl implements GrammarCheckingService {
             Integer score = null;
             if (parsed.get("score") instanceof Number) {
                 score = ((Number) parsed.get("score")).intValue();
+            }
+            if (isIdentical && isUsed && "MATCH".equals(meaningMatch) && (score == null || score >= 90)) {
+                score = 100;
             }
             if (score == null) {
                 score = Math.max(0, 100 - errors.size() * 15);

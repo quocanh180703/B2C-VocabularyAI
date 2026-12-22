@@ -289,7 +289,9 @@ public class ListeningExerciseServiceImpl implements ListeningExerciseService {
                 "You are an expert English language assessor. Write a natural, coherent English listening comprehension paragraph about the topic: \"%s\" for CEFR level %s.\n\n" +
                 "Requirements:\n" +
                 "- %s\n" +
-                "- Style: Natural spoken English or clear monologue suitable for listening dictation.\n" +
+                "- Style: Natural spoken English or clear monologue suitable for listening dictation. Keep individual sentences reasonably concise (about 10-18 words per sentence where appropriate) so learners can transcribe clearly.\n" +
+                "- Variety: Choose a fresh, specific everyday angle or scenario for this topic so repeated exercises on the same topic feel distinct.\n" +
+                "- Punctuation & formatting for dictation: Use only standard letters and basic punctuation (periods, commas, question marks). Do NOT use symbols ($, %%, &, /, --, parentheses), abbreviations with periods (e.g., etc., Mr., U.S.), or hyphenated words.\n" +
                 "- For A1-A2 levels: do not use numbers, dates, or years. From B1 and above, if numbers are used, write them out in words (e.g. \"twenty\", not \"20\").\n" +
                 "- Do not use rare or difficult-to-spell proper names; only use very common names (e.g. John, London) or avoid proper names altogether.\n" +
                 "- DO NOT include any title, label, preamble, markdown formatting, quotation marks, or explanations.\n" +

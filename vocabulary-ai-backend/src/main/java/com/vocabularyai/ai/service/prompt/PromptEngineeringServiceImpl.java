@@ -153,6 +153,7 @@ public class PromptEngineeringServiceImpl implements PromptEngineeringService {
         prompt.append("\n---\n\n");
         
         // Add expected output format
+        prompt.append("IMPORTANT: Only report real grammar, spelling, or punctuation errors. If the text is already correct, return \"errors\": [] and keep correctedText identical to the input (never invent whitespace/spacing issues).\n");
         prompt.append("Please provide your analysis in the following JSON-like format:\n");
         prompt.append("{\n");
         prompt.append("  \"correctedText\": \"[Full corrected version]\",\n");

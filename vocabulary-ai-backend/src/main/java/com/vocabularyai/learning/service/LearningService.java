@@ -97,10 +97,13 @@ public class LearningService {
                 word = wordRepository.findByWord(cefr.getLemma()).orElse(null);
                 if (word == null) {
                     Category defaultCat = categoryRepository.findAll().stream().findFirst().orElse(null);
+                    String viMeaning = (cefr.getVietnameseMeaning() != null && !cefr.getVietnameseMeaning().isBlank())
+                        ? cefr.getVietnameseMeaning().trim()
+                        : (cefr.getDefinition() != null ? cefr.getDefinition() : cefr.getLemma());
                     word = wordRepository.save(Word.builder()
                         .word(cefr.getLemma())
                         .category(defaultCat)
-                        .meaning(cefr.getDefinition() != null ? cefr.getDefinition() : cefr.getLemma())
+                        .meaning(viMeaning)
                         .definition(cefr.getDefinition())
                         .pronunciation(cefr.getPronunciation())
                         .level(cefr.getCefrLevel() != null ? cefr.getCefrLevel().toString() : "A1")
@@ -188,7 +191,29 @@ public class LearningService {
         Page<LearningProgress> progress = progressRepository.findByUserId(userId, pageable);
         return new PageImpl<>(
             progress.getContent().stream()
-                .map(LearningProgressResponse::fromEntity)
+                .map(lp -> {
+                    LearningProgressResponse resp = LearningProgressResponse.fromEntity(lp);
+                    if (resp != null && resp.getWord() != null) {
+                        var w = resp.getWord();
+                        String meaning = w.getMeaning();
+                        String def = w.getDefinition();
+                        boolean hasVietnameseChars = meaning != null && meaning.matches(".*[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđĐ].*");
+                        boolean needsEnrich = meaning == null || meaning.isBlank()
+                            || !hasVietnameseChars
+                            || (def != null && meaning.trim().equalsIgnoreCase(def.trim()))
+                            || meaning.trim().equalsIgnoreCase(w.getWord() != null ? w.getWord().trim() : "");
+                        if (needsEnrich && w.getWord() != null) {
+                            cefrWordRepository.findFirstByLemmaIgnoreCase(w.getWord().trim()).ifPresent(cefr -> {
+                                if (cefr.getVietnameseMeaning() != null && !cefr.getVietnameseMeaning().isBlank()) {
+                                    String vi = cefr.getVietnameseMeaning().trim();
+                                    w.setMeaning(vi);
+                                    w.setVietnameseMeaning(vi);
+                                }
+                            });
+                        }
+                    }
+                    return resp;
+                })
                 .collect(Collectors.toList()),
             pageable,
             progress.getTotalElements()
@@ -206,7 +231,29 @@ public class LearningService {
         );
         return new PageImpl<>(
             progress.getContent().stream()
-                .map(LearningProgressResponse::fromEntity)
+                .map(lp -> {
+                    LearningProgressResponse resp = LearningProgressResponse.fromEntity(lp);
+                    if (resp != null && resp.getWord() != null) {
+                        var w = resp.getWord();
+                        String meaning = w.getMeaning();
+                        String def = w.getDefinition();
+                        boolean hasVietnameseChars = meaning != null && meaning.matches(".*[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđĐ].*");
+                        boolean needsEnrich = meaning == null || meaning.isBlank()
+                            || !hasVietnameseChars
+                            || (def != null && meaning.trim().equalsIgnoreCase(def.trim()))
+                            || meaning.trim().equalsIgnoreCase(w.getWord() != null ? w.getWord().trim() : "");
+                        if (needsEnrich && w.getWord() != null) {
+                            cefrWordRepository.findFirstByLemmaIgnoreCase(w.getWord().trim()).ifPresent(cefr -> {
+                                if (cefr.getVietnameseMeaning() != null && !cefr.getVietnameseMeaning().isBlank()) {
+                                    String vi = cefr.getVietnameseMeaning().trim();
+                                    w.setMeaning(vi);
+                                    w.setVietnameseMeaning(vi);
+                                }
+                            });
+                        }
+                    }
+                    return resp;
+                })
                 .collect(Collectors.toList()),
             pageable,
             progress.getTotalElements()
