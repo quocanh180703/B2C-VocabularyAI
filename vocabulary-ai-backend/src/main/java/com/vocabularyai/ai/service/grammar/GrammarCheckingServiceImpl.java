@@ -536,13 +536,15 @@ public class GrammarCheckingServiceImpl implements GrammarCheckingService {
         prompt.append("Tasks:\n");
         prompt.append("1. Check grammar, spelling, punctuation, and style.\n");
         prompt.append("2. Provide the corrected text.\n");
-        prompt.append("3. Calculate a score from 0 to 100 based on grammatical accuracy, natural flow, and vocabulary usage.\n");
-        prompt.append("4. Identify which of the Target Grammar Structures were used correctly (usedStructures) and which were not (unusedStructures).\n");
-        prompt.append("5. Provide outlineFeedback (in Vietnamese, warm and encouraging coaching tone, 1-2 sentences) about how well they applied the suggested words and structures.\n");
-        prompt.append("6. CRITICAL: Only report real grammar, spelling, or punctuation errors. If the user's text is already correct and natural (correctedText matches the input), you MUST return \"errors\": [] and score 100 — never invent minor spacing/whitespace issues.\n\n");
+        prompt.append("3. Calculate a score from 0 to 100 based on grammatical accuracy, spelling, punctuation, and natural flow.\n");
+        prompt.append("4. Check if the writing is actually on-topic for the given Topic (onTopic: true/false).\n");
+        prompt.append("5. Identify which of the Target Grammar Structures were used correctly (usedStructures) and which were not (unusedStructures).\n");
+        prompt.append("6. Provide outlineFeedback (in Vietnamese, warm and encouraging coaching tone, 1-2 sentences) about how well they applied the suggested words and structures.\n");
+        prompt.append("7. CRITICAL: Only report real grammar, spelling, or punctuation errors. If the user's text is already correct and natural (correctedText matches the input), you MUST return \"errors\": [] and score 100 — never invent minor spacing/whitespace issues.\n\n");
         prompt.append("Respond STRICTLY in JSON format with no markdown wrappers:\n");
         prompt.append("{\n");
         prompt.append("  \"correctedText\": \"...\",\n");
+        prompt.append("  \"onTopic\": true,\n");
         prompt.append("  \"score\": 85,\n");
         prompt.append("  \"errors\": [\n");
         prompt.append("    {\n");
@@ -592,15 +594,17 @@ public class GrammarCheckingServiceImpl implements GrammarCheckingService {
                 errors.clear();
             }
 
-            Integer score = null;
+            boolean onTopic = !(parsed.get("onTopic") instanceof Boolean) || (Boolean) parsed.get("onTopic");
+
+            Integer grammarScore = null;
             if (parsed.get("score") instanceof Number) {
-                score = ((Number) parsed.get("score")).intValue();
+                grammarScore = Math.max(0, Math.min(100, ((Number) parsed.get("score")).intValue()));
             }
-            if (isIdentical && (score == null || score >= 90)) {
-                score = 100;
+            if (isIdentical && (grammarScore == null || grammarScore >= 90)) {
+                grammarScore = 100;
             }
-            if (score == null) {
-                score = Math.max(0, 100 - errors.size() * 15);
+            if (grammarScore == null) {
+                grammarScore = Math.max(0, 100 - errors.size() * 15);
             }
 
             List<String> usedStructures = new ArrayList<>();
@@ -618,6 +622,27 @@ public class GrammarCheckingServiceImpl implements GrammarCheckingService {
             }
             if (usedStructures.isEmpty() && unusedStructures.isEmpty() && !originalStructures.isEmpty()) {
                 unusedStructures.addAll(originalStructures);
+            }
+
+            // Holistic topic score: 70% grammar/flow + 20% suggested words + 10% target structures
+            boolean hasWords = !suggestedWords.isEmpty();
+            boolean hasStructures = !originalStructures.isEmpty();
+            double grammarWeight = (hasWords || hasStructures) ? 0.70 : 1.0;
+            double wordWeight = hasWords ? (hasStructures ? 20.0 : 30.0) : 0.0;
+            double structWeight = hasStructures ? (hasWords ? 10.0 : 30.0) : 0.0;
+
+            double vocabPart = hasWords
+                ? ((double) usedWords.size() / suggestedWords.size()) * wordWeight
+                : 0.0;
+            double structRatio = hasStructures
+                ? Math.min(1.0, (double) usedStructures.size() / originalStructures.size())
+                : 0.0;
+            double structPart = hasStructures ? structRatio * structWeight : 0.0;
+
+            int score = (int) Math.round(grammarScore * grammarWeight + vocabPart + structPart);
+            score = Math.max(0, Math.min(100, score));
+            if (!onTopic) {
+                score = Math.min(score, 40);
             }
 
             String feedback = (String) parsed.get("outlineFeedback");

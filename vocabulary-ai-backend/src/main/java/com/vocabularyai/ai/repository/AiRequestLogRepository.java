@@ -22,6 +22,15 @@ public interface AiRequestLogRepository extends JpaRepository<AiRequestLog, Long
 
     Page<AiRequestLog> findByStatusAndCreatedAtAfter(AiRequestLogStatus status, LocalDateTime since, Pageable pageable);
 
+    @Query("SELECT l FROM AiRequestLog l WHERE l.createdAt >= :since " +
+           "AND (:feature IS NULL OR UPPER(l.feature) = UPPER(:feature)) " +
+           "AND (:status IS NULL OR l.status = :status)")
+    Page<AiRequestLog> findFilteredLogs(
+            @Param("since") LocalDateTime since,
+            @Param("feature") String feature,
+            @Param("status") AiRequestLogStatus status,
+            Pageable pageable);
+
     @Query("SELECT COUNT(l) FROM AiRequestLog l WHERE l.createdAt >= :since")
     long countRequestsSince(@Param("since") LocalDateTime since);
 

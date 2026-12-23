@@ -138,19 +138,16 @@ public class AdminAiAnalyticsServiceImpl implements AdminAiAnalyticsService {
     public Page<AiRequestLogResponse> getLogs(String timeRange, String feature, String status, Pageable pageable) {
         LocalDateTime since = resolveSinceDate(timeRange, LocalDateTime.now());
 
-        Page<AiRequestLog> entities;
-        if (feature != null && !feature.trim().isEmpty()) {
-            entities = aiRequestLogRepository.findByFeatureAndCreatedAtAfter(feature.trim(), since, pageable);
-        } else if (status != null && !status.trim().isEmpty()) {
+        String cleanFeature = (feature != null && !feature.trim().isEmpty()) ? feature.trim() : null;
+        AiRequestLogStatus cleanStatus = null;
+        if (status != null && !status.trim().isEmpty()) {
             try {
-                AiRequestLogStatus s = AiRequestLogStatus.valueOf(status.trim().toUpperCase());
-                entities = aiRequestLogRepository.findByStatusAndCreatedAtAfter(s, since, pageable);
-            } catch (Exception e) {
-                entities = aiRequestLogRepository.findByCreatedAtAfter(since, pageable);
+                cleanStatus = AiRequestLogStatus.valueOf(status.trim().toUpperCase());
+            } catch (Exception ignored) {
             }
-        } else {
-            entities = aiRequestLogRepository.findByCreatedAtAfter(since, pageable);
         }
+
+        Page<AiRequestLog> entities = aiRequestLogRepository.findFilteredLogs(since, cleanFeature, cleanStatus, pageable);
 
         return entities.map(l -> AiRequestLogResponse.builder()
                 .id(l.getId())
@@ -196,6 +193,8 @@ public class AdminAiAnalyticsServiceImpl implements AdminAiAnalyticsService {
             case "SPEAKING_FEEDBACK":
             case "SPEAKING":
                 return "Chấm điểm phát âm";
+            case "QUIZ_GEN":
+                return "Tạo bài trắc nghiệm AI";
             case "HINT":
                 return "Gợi ý câu đố";
             case "ADMIN_ASSISTANT":
