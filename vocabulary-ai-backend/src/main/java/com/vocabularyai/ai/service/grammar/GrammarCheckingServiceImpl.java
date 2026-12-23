@@ -552,20 +552,21 @@ public class GrammarCheckingServiceImpl implements GrammarCheckingService {
         prompt.append("      \"endOffset\": 5,\n");
         prompt.append("      \"errorType\": \"GRAMMAR\",\n");
         prompt.append("      \"suggestion\": \"...\",\n");
-        prompt.append("      \"explanation\": \"...\"\n");
+        prompt.append("      \"explanation\": \"Giải thích chi tiết lỗi bằng tiếng Việt dễ hiểu cho người học\"\n");
         prompt.append("    }\n");
         prompt.append("  ],\n");
         prompt.append("  \"suggestions\": [\n");
         prompt.append("    {\n");
         prompt.append("      \"errorType\": \"STYLE\",\n");
         prompt.append("      \"suggestion\": \"...\",\n");
-        prompt.append("      \"explanation\": \"...\"\n");
+        prompt.append("      \"explanation\": \"Gợi ý cải thiện văn phong bằng tiếng Việt\"\n");
         prompt.append("    }\n");
         prompt.append("  ],\n");
         prompt.append("  \"usedStructures\": [\"...\"],\n");
         prompt.append("  \"unusedStructures\": [\"...\"],\n");
         prompt.append("  \"outlineFeedback\": \"...\"\n");
         prompt.append("}\n");
+        prompt.append("IMPORTANT: Every \"explanation\" in \"errors\" and \"suggestions\" MUST be written in Vietnamese.\n");
 
         String aiResponse = geminiService.generateResponse(prompt.toString(), userId);
         TopicGrammarCheckResponse response = parseTopicGrammarResponse(text, aiResponse, suggestedWords, usedWords, unusedWords, structures);
@@ -870,7 +871,8 @@ public class GrammarCheckingServiceImpl implements GrammarCheckingService {
         prompt.append("   - If meaningMatch is \"MATCH\", score should range from 80 to 100 based on grammar and phrasing.\n");
         prompt.append("6. Provide the ideal, natural corrected English translation.\n");
         prompt.append("7. Provide friendly Vietnamese feedback (1-2 sentences) explaining whether they captured the meaning and used the target word well.\n");
-        prompt.append("8. CRITICAL: Only report real grammar, spelling, or punctuation errors. If the user's translation is already correct and natural (correctedText matches the input), you MUST return \"errors\": [] and score 100 — never invent minor spacing/whitespace issues.\n\n");
+        prompt.append("8. CRITICAL: Only report real grammar, spelling, or punctuation errors. If the user's translation is already correct and natural (correctedText matches the input), you MUST return \"errors\": [] and score 100 — never invent minor spacing/whitespace issues.\n");
+        prompt.append("9. IMPORTANT: Every \"explanation\" in \"errors\" and \"suggestions\" MUST be written in Vietnamese (clear, easy for Vietnamese learners to understand).\n\n");
         prompt.append("Respond STRICTLY in JSON format with no markdown wrappers:\n");
         prompt.append("{\n");
         prompt.append("  \"meaningMatch\": \"MATCH\",\n");
