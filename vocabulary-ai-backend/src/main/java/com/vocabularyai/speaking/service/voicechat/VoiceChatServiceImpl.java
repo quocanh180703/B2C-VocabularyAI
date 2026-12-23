@@ -8,9 +8,13 @@ import com.vocabularyai.common.exception.ExternalServiceException;
 import com.vocabularyai.payment.entity.FeatureType;
 import com.vocabularyai.payment.service.FeatureUsageService;
 import com.vocabularyai.speaking.dto.voicechat.*;
+import com.vocabularyai.speaking.entity.SpeakingAttempt;
+import com.vocabularyai.speaking.entity.SpeakingFeedback;
 import com.vocabularyai.speaking.entity.SpeakingLevel;
 import com.vocabularyai.speaking.entity.SpeakingSession;
 import com.vocabularyai.speaking.entity.SpeakingStatus;
+import com.vocabularyai.speaking.repository.SpeakingAttemptRepository;
+import com.vocabularyai.speaking.repository.SpeakingFeedbackRepository;
 import com.vocabularyai.speaking.repository.SpeakingSessionRepository;
 import com.vocabularyai.speaking.service.pronunciation.PronunciationAnalysisService;
 import com.vocabularyai.speaking.service.pronunciation.dto.PronunciationAnalysisResult;
@@ -44,6 +48,8 @@ public class VoiceChatServiceImpl implements VoiceChatService {
     private final FeatureUsageService featureUsageService;
     private final CefrWordRepository cefrWordRepository;
     private final SpeakingSessionRepository speakingSessionRepository;
+    private final SpeakingAttemptRepository speakingAttemptRepository;
+    private final SpeakingFeedbackRepository speakingFeedbackRepository;
     private final ObjectMapper objectMapper;
 
     @Autowired(required = false)
@@ -237,14 +243,16 @@ public class VoiceChatServiceImpl implements VoiceChatService {
             }
 
             // 3. Phân tích phát âm từ audio lượt dài nhất nếu provider khả dụng
+            String savedAudioUrl = null;
             if (audioFile != null && !audioFile.isEmpty() && audioFile.getSize() > 1000
                     && pronunciationAnalysisService != null && pronunciationAnalysisService.isProviderAvailable()
                     && audioStorageService != null) {
                 try {
                     log.info("Analyzing pronunciation from longest turn audio: {} bytes", audioFile.getSize());
                     AudioMetadata meta = audioStorageService.uploadAudio(0L, 1, audioFile);
+                    savedAudioUrl = meta.getAudioUrl();
                     PronunciationAnalysisResult pronResult = pronunciationAnalysisService.analyzePronunciation(
-                            meta.getAudioUrl(),
+                            savedAudioUrl,
                             turnsText,
                             topic,
                             level,
@@ -299,8 +307,45 @@ public class VoiceChatServiceImpl implements VoiceChatService {
                         .overallScore((double) overall)
                         .build();
 
-                speakingSessionRepository.save(session);
-                log.info("Saved Voice chat speaking session for user {} with score {}", user.getId(), overall);
+                SpeakingSession savedSession = speakingSessionRepository.save(session);
+
+                String attemptAudioUrl = (savedAudioUrl != null && !savedAudioUrl.isBlank())
+                        ? savedAudioUrl
+                        : ("voice-chat://session/" + savedSession.getId());
+
+                SpeakingAttempt savedAttempt = speakingAttemptRepository.save(
+                        SpeakingAttempt.builder()
+                                .session(savedSession)
+                                .attemptNumber(1)
+                                .audioUrl(attemptAudioUrl)
+                                .audioDurationSeconds(0)
+                                .transcript(turnsText)
+                                .build()
+                );
+
+                List<String> feedbackSuggestions = new ArrayList<>();
+                feedbackSuggestions.add("Ngữ pháp: " + grammar.getComment());
+                feedbackSuggestions.add("Từ vựng: " + vocabulary.getComment());
+                feedbackSuggestions.add("Trôi chảy: " + fluency.getComment());
+                feedbackSuggestions.add("Nội dung: " + content.getComment());
+                feedbackSuggestions.add("Phát âm: " + pronunciation.getComment());
+
+                SpeakingFeedback speakingFeedback = SpeakingFeedback.builder()
+                        .attempt(savedAttempt)
+                        .session(savedSession)
+                        .grammarScore((double) grammar.getScore())
+                        .vocabularyScore((double) vocabulary.getScore())
+                        .fluencyScore((double) fluency.getScore())
+                        .contentScore((double) content.getScore())
+                        .pronunciationScore((double) pronunciation.getScore())
+                        .overallScore((double) overall)
+                        .feedback(summary)
+                        .strengths(objectMapper.writeValueAsString(newWordsList))
+                        .suggestions(objectMapper.writeValueAsString(feedbackSuggestions))
+                        .build();
+                speakingFeedbackRepository.save(speakingFeedback);
+
+                log.info("Saved Voice chat speaking session, attempt, and feedback for user {} with score {}", user.getId(), overall);
             } catch (Exception e) {
                 log.error("Failed to save voice chat SpeakingSession for user {}: {}", user.getId(), e.getMessage(), e);
             }
